@@ -1,37 +1,57 @@
 import pandas as pd
 
-data = pd.read_csv("GBPJPY_data.csv")
+# ========== LOAD DATA ==========
+df = pd.read_csv("GBPJPY.csv")
 
 equity = 100000
 risk_pct = 0.01
 
-for i in range(10, len(data)):
-    candle = data.iloc[i]
-    prev1 = data.iloc[i-1]
-    prev2 = data.iloc[i-2]
-    
-    # Detect bullish FVG
-    fvg_up = prev2['Low'] > candle['High']
-    
-    # Detect BOS
-    bos_up = candle['High'] > max(data['High'][i-5:i])
+# Convert date if needed
+# df['Date'] = pd.to_datetime(df['Date'])
 
-    if fvg_up and bos_up:
-        entry = candle['Close']
-        sl = candle['Low'] - 0.1
+# ========== SIMPLE STRATEGY ==========
+# Example setup:
+# • Bullish FVG on 5-minute chart
+# • BOS up
+# • Enter long on FVG fill
+
+for i in range(10, len(df)):
+
+    # Get relevant candles
+    c = df.iloc[i]       # current
+    p1 = df.iloc[i-1]    # previous 1
+    p2 = df.iloc[i-2]    # previous 2
+
+    # ========== DETECT BULLISH FVG ==========
+    # Condition: low[2] > high (gap)
+    bullish_fvg = p2['Low'] > c['High']
+
+    # ========== BOS UP ==========
+    bos_up = c['High'] > max(df['High'][i-5:i])
+
+    # ========== ENTRY CONDITION ==========
+    if bullish_fvg and bos_up:
+        entry = c['Close']
+        sl = c['Low'] - 0.10
         tp = entry + (entry - sl) * 2   # 2R target
-        
-        # Simulate trade
-        for j in range(i+1, len(data)):
-            high = data.iloc[j]['High']
-            low = data.iloc[j]['Low']
-            
-            # Stop hit
-            if low <= sl:
+
+        # print("Long at", entry)
+
+        # ========== SIMULATE TRADE ==========
+        for j in range(i+1, len(df)):
+            hi = df.iloc[j]['High']
+            lo = df.iloc[j]['Low']
+
+            # Hit stop loss
+            if lo <= sl:
                 equity -= equity * risk_pct
+                # print("Stop loss hit")
                 break
-            
-            # TP hit
-            if high >= tp:
+
+            # Hit take profit
+            if hi >= tp:
                 equity += equity * risk_pct * 2
+                # print("Take profit hit")
                 break
+
+print("Final equity:", equity)
