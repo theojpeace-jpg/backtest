@@ -1,0 +1,37 @@
+import pandas as pd
+
+data = pd.read_csv("GBPJPY_data.csv")
+
+equity = 100000
+risk_pct = 0.01
+
+for i in range(10, len(data)):
+    candle = data.iloc[i]
+    prev1 = data.iloc[i-1]
+    prev2 = data.iloc[i-2]
+    
+    # Detect bullish FVG
+    fvg_up = prev2['Low'] > candle['High']
+    
+    # Detect BOS
+    bos_up = candle['High'] > max(data['High'][i-5:i])
+
+    if fvg_up and bos_up:
+        entry = candle['Close']
+        sl = candle['Low'] - 0.1
+        tp = entry + (entry - sl) * 2   # 2R target
+        
+        # Simulate trade
+        for j in range(i+1, len(data)):
+            high = data.iloc[j]['High']
+            low = data.iloc[j]['Low']
+            
+            # Stop hit
+            if low <= sl:
+                equity -= equity * risk_pct
+                break
+            
+            # TP hit
+            if high >= tp:
+                equity += equity * risk_pct * 2
+                break
